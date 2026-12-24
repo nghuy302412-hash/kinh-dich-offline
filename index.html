@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#17130f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Kinh Dịch" />
+    <title>Kinh Dịch Offline</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <button class="brand" id="homeButton" aria-label="Trang gieo quẻ">
+        <span class="seal">易</span>
+        <span>Kinh Dịch</span>
+      </button>
+      <button class="icon-button" id="historyButton" aria-label="Lịch sử quẻ">⌛</button>
+    </header>
+
+    <main>
+      <section id="castView" class="view active" aria-label="Gieo quẻ">
+        <div class="hero">
+          <p class="eyebrow">Lời Dịch • Từ tâm mà ứng</p>
+          <h1>Gieo quẻ</h1>
+          <p class="intro">Tập trung vào câu hỏi, sau đó gieo sáu hào bằng ba đồng xu.</p>
+        </div>
+
+        <div class="question-card">
+          <label for="question">Câu hỏi của bạn</label>
+          <textarea id="question" rows="3" maxlength="240" placeholder="Ví dụ: Tôi nên bắt đầu hướng này vào tuần tới không?"></textarea>
+        </div>
+
+        <div class="hexagram-stage" aria-live="polite">
+          <div class="hexagram-title" id="hexagramTitle">Quẻ chưa hiện</div>
+          <div class="hexagram" id="hexagram" aria-label="Bản quẻ đang gieo">
+            <span class="line placeholder"></span>
+            <span class="line placeholder"></span>
+            <span class="line placeholder"></span>
+            <span class="line placeholder"></span>
+            <span class="line placeholder"></span>
+            <span class="line placeholder"></span>
+          </div>
+          <div class="throw-note" id="throwNote">Gieo đủ 6 hào để xem quẻ</div>
+        </div>
+
+        <button class="primary-button" id="castButton">
+          <span class="coin-icon">◉</span>
+          Gieo một hào
+        </button>
+        <button class="text-button" id="resetButton" hidden>Làm lại</button>
+      </section>
+
+      <section id="resultView" class="view" aria-label="Kết quả quẻ">
+        <button class="back-button" id="backButton">← Gieo mới</button>
+        <div class="result-heading">
+          <div>
+            <p class="eyebrow" id="resultNumber"></p>
+            <h1 id="resultTitle"></h1>
+          </div>
+          <div class="result-symbol" id="resultSymbol"></div>
+        </div>
+
+        <article class="reading-card">
+          <h2>Quẻ từ</h2>
+          <p id="resultJudgment"></p>
+        </article>
+
+        <article class="reading-card accent">
+          <h2>Lời chú giải</h2>
+          <p id="resultInterpretation"></p>
+        </article>
+
+        <article class="reading-card" id="changingCard" hidden>
+          <h2>Hào biến</h2>
+          <div id="changingLines"></div>
+        </article>
+
+        <article class="reading-card" id="changedCard" hidden>
+          <h2>Quẻ biến</h2>
+          <div class="changed-hexagram">
+            <span id="changedTitle"></span>
+            <div class="mini-symbol" id="changedSymbol"></div>
+          </div>
+          <p id="changedSummary"></p>
+        </article>
+      </section>
+
+      <section id="libraryView" class="view" aria-label="Thư viện quẻ">
+        <div class="library-heading">
+          <button class="back-button" id="libraryBackButton">← Quay lại</button>
+          <h1>Thư viện 64 quẻ</h1>
+        </div>
+        <label class="search-box">
+          <span>⌕</span>
+          <input id="searchInput" type="search" placeholder="Tìm tên quẻ hoặc ý nghĩa" />
+        </label>
+        <div class="hexagram-list" id="hexagramList"></div>
+      </section>
+
+      <section id="historyView" class="view" aria-label="Lịch sử">
+        <div class="library-heading">
+          <button class="back-button" id="historyBackButton">← Quay lại</button>
+          <h1>Lịch sử gieo quẻ</h1>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Điều hướng">
+      <button class="nav-button active" data-view="castView"><span>☯</span><small>Gieo quẻ</small></button>
+      <button class="nav-button" data-view="libraryView"><span>▦</span><small>64 quẻ</small></button>
+      <button class="nav-button" data-view="historyView"><span>◷</span><small>Lịch sử</small></button>
+    </nav>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

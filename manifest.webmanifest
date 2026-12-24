@@ -1,0 +1,17 @@
+{
+  "name": "Kinh Dịch Offline",
+  "short_name": "Kinh Dịch",
+  "description": "Gieo quẻ và xem lời chú giải 64 quẻ Kinh Dịch offline.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3ead7",
+  "theme_color": "#17130f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
