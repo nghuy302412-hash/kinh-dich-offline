@@ -86,10 +86,6 @@ const positionNotes = [
   "Hào kết thúc: đã đến lúc nhìn lại hệ quả thay vì thêm lực cho đám mây."
 ];
 
-const castView = document.getElementById("castView");
-const resultView = document.getElementById("resultView");
-const libraryView = document.getElementById("libraryView");
-const historyView = document.getElementById("historyView");
 let lines = [];
 let isCasting = false;
 
@@ -109,19 +105,6 @@ function getHexagram(number) {
   };
 }
 
-function renderLines(container, lineValues, reverse = false) {
-  container.innerHTML = "";
-  const visible = reverse ? [...lineValues].reverse() : [...lineValues];
-  visible.forEach(value => {
-    const line = document.createElement("span");
-    line.className = "line";
-    if (value === 0) line.classList.add("break");
-    if (value === 6) line.classList.add("old-yin");
-    if (value === 9) line.classList.add("old-yang");
-    container.appendChild(line);
-  });
-}
-
 function lineToBinaryValue(value) {
   return value === 6 || value === 7 ? 0 : 1;
 }
@@ -136,9 +119,9 @@ function findHexagramByBinary(binary) {
 }
 
 function randomCoin() {
-  if (window.crypto && crypto.getRandomValues) {
+  if (globalThis.crypto && globalThis.crypto.getRandomValues) {
     const values = new Uint32Array(3);
-    crypto.getRandomValues(values);
+    globalThis.crypto.getRandomValues(values);
     return values.reduce((sum, value) => sum + (value & 1 ? 3 : 2), 0);
   }
   return [0, 0, 0].reduce(sum => sum + (Math.random() < 0.5 ? 2 : 3), 0);
@@ -183,33 +166,36 @@ async function castLine() {
   if (lines.length === 6) {
     button.textContent = "Xem quẻ";
     button.onclick = showCastedResult;
-  } else {
-    button.textChild = null;
   }
 }
 
 function showCastedResult() {
   const binary = lines.map(lineToBinaryValue).join("");
   const hexagram = findHexagramByBinary(binary);
-  showResult(hexagram, true);
+  showResult(hexagram, {
+    saveHistory: true,
+    castLines: lines,
+    question: document.getElementById("question").value.trim()
+  });
 }
 
-function showResult(hexagram, saveHistory = false) {
-  const originalBinary = hexagram.binary;
+function showResult(hexagram, { saveHistory = false, castLines = [], question = "" } = {}) {
   document.getElementById("resultNumber").textContent = `Quẻ thứ ${hexagram.number}`;
   document.getElementById("resultTitle").textContent = hexagram.name;
   document.getElementById("resultSymbol").textContent = unicodeSymbol(hexagram.number);
   document.getElementById("resultJudgment").textContent = hexagram.summary;
   document.getElementById("resultInterpretation").textContent = hexagram.interpretation;
+  document.getElementById("questionCard").hidden = !question;
+  document.getElementById("resultQuestion").textContent = question;
 
   const changingCard = document.getElementById("changingCard");
   const changedCard = document.getElementById("changedCard");
-  if (saveHistory && lines.some(value => value === 6 || value === 9)) {
+  if (castLines.length === 6 && castLines.some(value => value === 6 || value === 9)) {
     changingCard.hidden = false;
     changedCard.hidden = false;
     const changingLines = document.getElementById("changingLines");
     changingLines.innerHTML = "";
-    lines.forEach((value, index) => {
+    castLines.forEach((value, index) => {
       if (value === 6 || value === 9) {
         const row = document.createElement("div");
         row.className = "changing-line";
@@ -223,9 +209,8 @@ function showResult(hexagram, saveHistory = false) {
       }
     });
 
-    const changedBinary = lines.map(changedLineValue).map(value => value ? "1" : "0").join("");
+    const changedBinary = castLines.map(changedLineValue).map(value => value ? "1" : "0").join("");
     const changed = findHexagramByBinary(changedBinary);
-    document.getElementById("changedTitle").text = `${changed.number}. ${changed.name}`;
     document.getElementById("changedTitle").textContent = `${changed.number}. ${changed.name}`;
     document.getElementById("changedSymbol").textContent = unicodeSymbol(changed.number);
     document.getElementById("changedSummary").textContent = changed.summary + ". " + changed.interpretation;
@@ -234,9 +219,9 @@ function showResult(hexagram, saveHistory = false) {
     changedCard.hidden = true;
   }
 
-  if (saveHistory) saveHistoryItem(hexagram);
+  if (saveHistory) saveHistoryItem(hexagram, castLines, question);
   switchView("resultView");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  globalThis.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function switchView(id) {
@@ -256,22 +241,36 @@ function resetCasting() {
   document.getElementById("resetButton").hidden = true;
 }
 
-function saveHistoryItem(hexagram) {
+function saveHistoryItem(hexagram, castLines, question) {
   const history = getHistory();
   const item = {
     number: hexagram.number,
     name: hexagram.name,
-    question: document.getElementById("question").value.trim(),
+    question,
     time: Date.now(),
-    lines: [...lines]
+    lines: [...castLines]
   };
   history.unshift(item);
   localStorage.setItem("iching-history", JSON.stringify(history.slice(0, 30)));
 }
 
 function getHistory() {
-  try { return JSON.parse(localStorage.getItem("iching-history") || "[]"); }
-  catch { return []; }
+  try {
+    const history = JSON.parse(localStorage.getItem("iching-history") || "[]");
+    if (!Array.isArray(history)) return [];
+    return history.filter(item =>
+      item &&
+      Number.isInteger(item.number) &&
+      item.number >= 1 &&
+      item.number <= hexagrams.length &&
+      Number.isFinite(item.time) &&
+      Array.isArray(item.lines) &&
+      item.lines.length === 6 &&
+      item.lines.every(value => [6, 7, 8, 9].includes(value))
+    );
+  } catch {
+    return [];
+  }
 }
 
 function renderHistory() {
@@ -286,8 +285,15 @@ function renderHistory() {
     const button = document.createElement("button");
     button.className = "history-item";
     const date = new Date(item.time).toLocaleString("vi-VN", { dateStyle:"medium", timeStyle:"short" });
-    button.innerHTML = `<strong>${item.number}. ${item.name}</strong><span>${item.question ? item.question : "Không có câu hỏi"} • ${date}</span>`;
-    button.onclick = () => showResult(getHexagram(item.number), false);
+    const title = document.createElement("strong");
+    title.textContent = `${item.number}. ${getHexagram(item.number).name}`;
+    const details = document.createElement("span");
+    details.textContent = `${item.question || "Không có câu hỏi"} • ${date}`;
+    button.append(title, details);
+    button.onclick = () => showResult(getHexagram(item.number), {
+      castLines: item.lines,
+      question: item.question || ""
+    });
     container.appendChild(button);
   });
 }
@@ -296,7 +302,7 @@ function renderLibrary(filter = "") {
   const container = document.getElementById("hexagramList");
   container.innerHTML = "";
   const normalized = filter.trim().toLowerCase();
-  hexagrams.forEach((entry, index) => {
+  hexagrams.forEach((_, index) => {
     const number = index + 1;
     const hexagram = getHexagram(number);
     const haystack = `${number} ${hexagram.name} ${hexagram.summary} ${hexagram.interpretation}`.toLowerCase();
@@ -324,5 +330,9 @@ document.querySelectorAll(".nav-button").forEach(button => {
 
 renderLibrary();
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  globalThis.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("Service worker registration failed:", error);
+    });
+  });
 }
