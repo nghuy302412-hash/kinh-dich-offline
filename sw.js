@@ -1,11 +1,14 @@
-const CACHE = "kinh-dich-v1";
+const CACHE = "kinh-dich-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./apple-touch-icon.png"
 ];
 
 self.addEventListener("install", event => {
@@ -23,11 +26,26 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
+  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
+
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(event.request, copy));
-      return response;
-    }).catch(() => caches.match("./index.html")))
+    caches.match(event.request).then(async cached => {
+      if (cached) return cached;
+
+      try {
+        const response = await fetch(event.request);
+        if (response.ok) {
+          const copy = response.clone();
+          await caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        }
+        return response;
+      } catch (error) {
+        if (event.request.mode === "navigate") {
+          const offlinePage = await caches.match("./index.html");
+          if (offlinePage) return offlinePage;
+        }
+        throw error;
+      }
+    })
   );
 });
